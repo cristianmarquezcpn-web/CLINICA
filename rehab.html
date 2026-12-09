@@ -2857,7 +2857,7 @@ window.cargarEventos = function(jornadaDatos = null) {
         </div>
     `;
 
-    databaseRef().ref('cd/pacientes').once('value').then(snap => {
+    databaseRef().ref('rehab/pacientes').once('value').then(snap => {
         const combinado = snap.val() || {};
         window._padronJornada = Object.keys(combinado).map(k => {
             const item = combinado[k] || {};
@@ -2977,7 +2977,7 @@ window.guardarYExportarJornada = async function(exportar = true) {
     };
 
     try {
-        await databaseRef().ref(`jornadas/${jornadaKey}`).update(dataJornada);
+        await database.child(`jornadas/${jornadaKey}`).update(dataJornada);
         await window.cargarHistoricoJornadasSelect(jornadaKey);
         alert(`✅ ${tipoEv} "${nombreEv}" (${fechaEv}) guardada en Firebase.`);
 
@@ -3026,7 +3026,7 @@ window.descargarCSVNomina = function(seleccionados, eventoNombre, fechaStr) {
 };
 
 window.cargarHistoricoJornadasSelect = function(seleccionarKey = '') {
-    databaseRef().ref('jornadas').on('value', snap => {
+    database.child('jornadas').on('value', snap => {
         const sel = document.getElementById('sel-historico-jornadas');
         const data = snap.val() || {};
         window._historicoJornadas = data;
