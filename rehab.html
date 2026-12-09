@@ -2468,7 +2468,7 @@ function iniciarRelojViolentoPresion(elementoId, fechaLimiteIso) {
     setInterval(actualizar, 1000);
 }
 // --- INICIALIZACIÓN DE LA BASE DE DATOS LOCAL PARA ESTE MÓDULO ---
-const databaseRef = () => (typeof db !== 'undefined' ? db : firebase.database());
+const databaseRef = () => firebase.database();
 
 window.abrirCronograma = function() {
     const modal = document.getElementById('modal-cronograma');
