@@ -69,6 +69,7 @@
 <div class="header">
     <strong>SISTEMA DE REHABILITACIÓN</strong>
     <div style="display:flex; gap:8px">
+		<button onclick="window.abrirCronograma()" style="background:#8e44ad; color:white; padding:6px 12px; border-radius:4px; border:none; font-weight:bold; cursor:pointer; margin-left:5px;">📋 Agenda y Vencimientos</button>
 		<button class="btn" style="background:#6c5ce7" onclick="abrirPanelGeneralGestiones()">📊 GESTIÓN CUD</button>
 		<button class="btn" style="background:var(--rosado); color:white;" onclick="abrirAgendaGeneral()">📅 AGENDA</button>
         <button class="btn" style="background:var(--verde)" onclick="abrirPanelFac()">📂 VALIDAR</button>
@@ -376,7 +377,249 @@
     </div>
 
     <button class="btn" onclick="cerrarModalSeguimiento()" style="background:#2c3e50; color:white; width:100%; margin-top:20px; padding:10px; border-radius:6px; font-weight:bold; letter-spacing:1px;">CERRAR VENTANA</button>
+</div> 
+<div id="modal-cronograma" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.6); z-index:9999; justify-content:center; align-items:center;">
+    <div style="background:white; padding:25px; border-radius:10px; width:98%; max-width:1200px; max-height:92vh; overflow-y:auto; box-shadow:0 5px 25px rgba(0,0,0,0.3);">
+        
+        <!-- Encabezado -->
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #34495e; padding-bottom:10px; margin-bottom:15px;">
+            <h2 style="margin:0; color:#2c3e50; font-size:18px;">📅 Agenda General, Admisiones y Vencimientos Institucionales</h2>
+            <button onclick="document.getElementById('modal-cronograma').style.display='none'" style="background:#e74c3c; color:white; border:none; padding:5px 10px; border-radius:4px; font-weight:bold; cursor:pointer;">✕ Cerrar</button>
+        </div>
+
+        <!-- Pestañas de Navegación -->
+        <div style="display:flex; gap:8px; margin-bottom:15px; flex-wrap:wrap;">
+            <button onclick="window.cambiarTabAgenda('admision')" id="btn-tab-admision" style="background:#2980b9; color:white; border:none; padding:8px 12px; border-radius:4px; cursor:pointer; font-weight:bold; font-size:12px;">👥 Entrevistas y Admisión</button>
+            <button onclick="window.cambiarTabAgenda('eventos')" id="btn-tab-eventos" style="background:#bdc3c7; color:white; border:none; padding:8px 12px; border-radius:4px; cursor:pointer; font-weight:bold; font-size:12px;">🎉 Actos, Jornadas y Ateneos</button>
+            <button onclick="window.cambiarTabAgenda('tramites')" id="btn-tab-tramites" style="background:#bdc3c7; color:white; border:none; padding:8px 12px; border-radius:4px; cursor:pointer; font-weight:bold; font-size:12px;">📑 Vencimientos de Trámites (Clínica)</button>
+        </div>
+
+        <!-- SECCIÓN 1: ADMISIONES Y ENTREVISTAS (Con Checklist exacto) -->
+        <div id="seccion-admision" style="display:block;">
+            <div style="background:#f8f9fa; padding:15px; border-radius:6px; border:1px solid #dcdde1; margin-bottom:15px;">
+                <h4 style="margin:0 0 10px 0; color:#2c3e50; font-size:14px;">📝 Registrar Entrevista de Admisión</h4>
+                
+                <div style="display:flex; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
+                    <input type="text" id="adm-titulo" placeholder="Asunto (Ej: Admisión inicial)" style="flex:2; min-width:200px; padding:7px; border:1px solid #ccc; border-radius:4px; font-size:12px;">
+                    <input type="date" id="adm-fecha" style="padding:7px; border:1px solid #ccc; border-radius:4px; font-size:12px;">
+                    <input type="time" id="adm-hora" style="padding:7px; border:1px solid #ccc; border-radius:4px; font-size:12px;">
+                </div>
+
+                <div style="display:flex; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
+                    <input type="text" id="adm-nombre" placeholder="Nombre del Aspirante / Paciente" style="flex:1; min-width:180px; padding:7px; border:1px solid #ccc; border-radius:4px; font-size:12px;">
+                    <input type="text" id="adm-tutor" placeholder="Padres / Tutores" style="flex:1; min-width:180px; padding:7px; border:1px solid #ccc; border-radius:4px; font-size:12px;">
+                    <input type="text" id="adm-contacto" placeholder="Teléfono" style="width:130px; padding:7px; border:1px solid #ccc; border-radius:4px; font-size:12px;">
+                </div>
+
+                <!-- Checklist Oficial Solicitado -->
+                <div style="background:#fff; padding:10px; border:1px solid #bdc3c7; border-radius:4px; margin-bottom:10px;">
+                    <div style="font-weight:bold; font-size:12px; color:#2c3e50; margin-bottom:6px;">Requisitos obligatorios para la entrevista:</div>
+                    <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap:6px; font-size:11px;">
+                        <label><input type="checkbox" class="chk-adm" value="Fotocopia D.N.I. del aspirante"> Fotocopia D.N.I. del aspirante</label>
+                        <label><input type="checkbox" class="chk-adm" value="Fotocopia D.N.I. de padres/tutores"> Fotocopia D.N.I. de padres y/o tutores</label>
+                        <label><input type="checkbox" class="chk-adm" value="Fotocopia C.U.D. vigente"> Fotocopia C.U.D. (Certificado Único de Discapacidad)</label>
+                        <label><input type="checkbox" class="chk-adm" value="Carnet Obra Social / Prepaga"> Carnet o constancia de Obra Social / Prepaga</label>
+                        <label><input type="checkbox" class="chk-adm" value="Informes de terapias previas"> Informes previos / establecimiento educativo</label>
+                        <label><input type="checkbox" class="chk-adm" value="Estudios médicos / legajo clínico"> Estudios médicos / legajo clínico</label>
+                    </div>
+                </div>
+
+                <button onclick="window.guardarAdmision()" style="background:#27ae60; color:white; border:none; padding:8px 16px; border-radius:4px; cursor:pointer; font-weight:bold; font-size:12px;">💾 Guardar Admisión</button>
+            </div>
+            <div id="lista-admisiones"><p style="text-align:center; color:#7f8c8d;">Cargando...</p></div>
+        </div>
+        <!-- MODAL PLANILLA DE 1° CONTACTO -->
+<div id="modal-planilla-contacto" style="display:none; position:fixed; top:5%; left:50%; transform:translateX(-50%); width:92%; max-width:850px; max-height:90vh; overflow-y:auto; background:white; border-radius:8px; box-shadow:0 5px 25px rgba(0,0,0,0.4); z-index:9999; padding:20px; font-size:12px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #4a235a; padding-bottom:10px; margin-bottom:15px;">
+        <h3 style="margin:0; color:#4a235a;">📋 Planilla de 1º Contacto - Esencial</h3>
+        <button onclick="document.getElementById('modal-planilla-contacto').style.display='none'" style="background:none; border:none; font-size:20px; cursor:pointer;">✕</button>
+    </div>
+
+    <input type="hidden" id="pc-adm-id">
+
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; background:#f8f9fa; padding:10px; border-radius:6px; margin-bottom:10px;">
+        <div><label><b>Fecha Planilla:</b></label><input type="date" id="pc-fecha" style="width:100%; padding:4px;"></div>
+        <div><label><b>Nombre Concurrente:</b></label><input type="text" id="pc-nombre" style="width:100%; padding:4px;"></div>
+        <div><label><b>Apellido:</b></label><input type="text" id="pc-apellido" style="width:100%; padding:4px;"></div>
+        <div><label><b>D.N.I.:</b></label><input type="text" id="pc-dni" style="width:100%; padding:4px;"></div>
+        <div style="grid-column:span 2;"><label><b>Domicilio:</b></label><input type="text" id="pc-domicilio" style="width:100%; padding:4px;"></div>
+        <div><label><b>Fecha Nac.:</b></label><input type="date" id="pc-fnac" style="width:100%; padding:4px;"></div>
+        <div><label><b>Edad:</b></label><input type="text" id="pc-edad" style="width:100%; padding:4px;"></div>
+        <div><label><b>Obra Social:</b></label><input type="text" id="pc-os" style="width:100%; padding:4px;"></div>
+        <div style="grid-column:span 2;"><label><b>Diagnóstico:</b></label><input type="text" id="pc-diag" style="width:100%; padding:4px;"></div>
+        <div>
+            <label><b>Posee CUD / Vencimiento:</b></label>
+            <div style="display:flex; gap:4px;">
+                <select id="pc-cud-tiene" style="padding:4px;"><option value="Si">Sí</option><option value="No">No</option></select>
+                <input type="date" id="pc-cud-vence" style="flex:1; padding:4px;">
+            </div>
+        </div>
+    </div>
+
+    <h4 style="margin:8px 0 4px 0; color:#2c3e50;">2º- Datos de los Padres</h4>
+    <div style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:8px; background:#f8f9fa; padding:10px; border-radius:6px; margin-bottom:10px;">
+        <div><label>Nombre del Padre:</label><input type="text" id="pc-padre-nom" style="width:100%; padding:4px;"></div>
+        <div><label>D.N.I. Padre:</label><input type="text" id="pc-padre-dni" style="width:100%; padding:4px;"></div>
+        <div><label>Tel. Padre:</label><input type="text" id="pc-padre-tel" style="width:100%; padding:4px;"></div>
+        <div><label>Nombre de la Madre:</label><input type="text" id="pc-madre-nom" style="width:100%; padding:4px;"></div>
+        <div><label>D.N.I. Madre:</label><input type="text" id="pc-madre-dni" style="width:100%; padding:4px;"></div>
+        <div><label>Tel. Madre:</label><input type="text" id="pc-madre-tel" style="width:100%; padding:4px;"></div>
+        <div style="grid-column:span 3;"><label>Otros datos de Contacto:</label><input type="text" id="pc-otros-contacto" style="width:100%; padding:4px;"></div>
+    </div>
+
+    <h4 style="margin:8px 0 4px 0; color:#2c3e50;">3º- Datos de Antecedentes Institucionales</h4>
+    <div style="display:grid; grid-template-columns:1fr 2fr; gap:8px; background:#f8f9fa; padding:10px; border-radius:6px; margin-bottom:10px;">
+        <div><label>Asistió a Inst. Educativa:</label><select id="pc-inst-asistio" style="width:100%; padding:4px;"><option value="Si">Sí</option><option value="No">No</option></select></div>
+        <div><label>¿Cuál?:</label><input type="text" id="pc-inst-cual" style="width:100%; padding:4px;"></div>
+        <div style="grid-column:span 2;"><label>Motivo de Egreso:</label><input type="text" id="pc-inst-motivo" style="width:100%; padding:4px;"></div>
+        <div><label>Fecha de Egreso:</label><input type="date" id="pc-inst-fecha" style="width:100%; padding:4px;"></div>
+        <div><label>Constancia de Baja:</label><select id="pc-inst-baja" style="width:100%; padding:4px;"><option value="Si">Sí</option><option value="No">No</option></select></div>
+        <div style="grid-column:span 2;"><label>Observaciones Institucionales:</label><input type="text" id="pc-inst-obs" style="width:100%; padding:4px;"></div>
+    </div>
+
+    <h4 style="margin:8px 0 4px 0; color:#2c3e50;">4º- Datos de Antecedentes Terapéuticos</h4>
+    <div style="display:grid; grid-template-columns:2fr 1fr; gap:8px; background:#f8f9fa; padding:10px; border-radius:6px; margin-bottom:10px;">
+        <div><label>Pediatra (Médico de Cabecera):</label><input type="text" id="pc-pediatra" style="width:100%; padding:4px;"></div>
+        <div><label>Último Control:</label><input type="date" id="pc-pediatra-ctrl" style="width:100%; padding:4px;"></div>
+        <div><label>Neurólogo:</label><input type="text" id="pc-neuro" style="width:100%; padding:4px;"></div>
+        <div><label>Último Control:</label><input type="date" id="pc-neuro-ctrl" style="width:100%; padding:4px;"></div>
+        <div><label>Psiquiatra:</label><input type="text" id="pc-psiquiatra" style="width:100%; padding:4px;"></div>
+        <div><label>Último Control:</label><input type="date" id="pc-psiquiatra-ctrl" style="width:100%; padding:4px;"></div>
+        <div><label>Otro Médico:</label><input type="text" id="pc-otro-med" style="width:100%; padding:4px;"></div>
+        <div><label>Último Control:</label><input type="date" id="pc-otro-med-ctrl" style="width:100%; padding:4px;"></div>
+        <div style="grid-column:span 2;"><label>Medicación:</label><textarea id="pc-medicacion" rows="2" style="width:100%; padding:4px;"></textarea></div>
+    </div>
+
+    <h4 style="margin:8px 0 4px 0; color:#2c3e50;">Rehabilitación Terapéutica - Terapias Externas y Solicitud</h4>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; background:#f8f9fa; padding:10px; border-radius:6px; margin-bottom:10px;">
+        <div><label>¿Qué Áreas Terapéuticas Recibe?:</label><input type="text" id="pc-ter-areas" style="width:100%; padding:4px;"></div>
+        <div><label>¿Dónde las Recibe?:</label><input type="text" id="pc-ter-donde" style="width:100%; padding:4px;"></div>
+        <div><label>Nombre de los Terapeutas:</label><input type="text" id="pc-ter-nombres" style="width:100%; padding:4px;"></div>
+        <div><label>¿Cómo llegó a Esencial?:</label><input type="text" id="pc-como-llego" style="width:100%; padding:4px;"></div>
+        
+        <div style="grid-column:span 2;">
+            <label><b>¿Qué prestación Solicita en Esencial?:</b></label>
+            <div style="display:flex; gap:15px; flex-wrap:wrap; margin-top:4px;">
+                <label><input type="checkbox" class="chk-pc-prest" value="C.E.T."> C.E.T.</label>
+                <label><input type="checkbox" class="chk-pc-prest" value="Centro de Día"> Centro de Día</label>
+                <label><input type="checkbox" class="chk-pc-prest" value="Rehabilitación"> Rehabilitación</label>
+                <label><input type="checkbox" class="chk-pc-prest" value="S.A.I.E."> S.A.I.E.</label>
+            </div>
+            <input type="text" id="pc-prest-detalle" placeholder="Detalle adicional de prestación (ej. especialidades en Rehabilitación)..." style="width:100%; padding:4px; margin-top:5px;">
+        </div>
+
+        <div style="grid-column:span 2;"><label><b>Observación del contacto (Registre lo relevante):</b></label><textarea id="pc-obs-contacto" rows="2" style="width:100%; padding:4px;"></textarea></div>
+        <div style="grid-column:span 2;"><label><b>Nombre y apellido de quien completa la planilla:</b></label><input type="text" id="pc-completado-por" style="width:100%; padding:4px;"></div>
+    </div>
+
+    <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button onclick="window.guardarPlanillaContacto()" style="background:#27ae60; color:white; border:none; padding:8px 16px; border-radius:4px; font-weight:bold; cursor:pointer;">💾 Guardar Planilla</button>
+        <button onclick="window.verPDFPlanillaContacto(document.getElementById('pc-adm-id').value)" style="background:#2980b9; color:white; border:none; padding:8px 16px; border-radius:4px; font-weight:bold; cursor:pointer;">📄 Ver / Imprimir PDF</button>
+    </div>
+</div>
+        <!-- SECCIÓN 2: ACTOS, JORNADAS Y ATENEOS -->
+<div id="seccion-eventos" style="display:none;">
+    <!-- Barra de histórico integrada con el mismo diseño -->
+    <div style="background:#f8f9fa; padding:12px 15px; border-radius:6px; border:1px solid #dcdde1; margin-bottom:12px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <label style="font-size:12px; font-weight:bold; color:#2c3e50;">📂 Histórico / Jornadas:</label>
+        <select id="sel-historico-jornadas" onchange="window.cargarJornadaHistorica(this.value)" style="padding:7px; border:1px solid #ccc; border-radius:4px; font-size:12px; flex:1; min-width:200px;">
+            <option value="">-- Nueva / Seleccionar histórico --</option>
+        </select>
+        <button onclick="window.nuevaJornadaLimpia()" style="background:#7f8c8d; color:white; border:none; padding:7px 12px; border-radius:4px; cursor:pointer; font-weight:bold; font-size:12px;">➕ Nueva</button>
+    </div>
+
+    <div style="background:#f8f9fa; padding:15px; border-radius:6px; border:1px solid #dcdde1; margin-bottom:15px;">
+        <h4 style="margin:0 0 10px 0; color:#2c3e50; font-size:14px;">🎉 Registrar Acto, Jornada o Ateneo</h4>
+        <div style="display:flex; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
+            <select id="ev-tipo" style="width:140px; padding:7px; border:1px solid #ccc; border-radius:4px; font-size:12px;">
+                <option value="Acto Escolar">Acto Escolar</option>
+                <option value="Jornada">Jornada</option>
+                <option value="Ateneo">Ateneo</option>
+                <option value="Otro">Otro</option>
+            </select>
+            <input type="text" id="ev-titulo" placeholder="Título o Descripción del evento" style="flex:2; min-width:200px; padding:7px; border:1px solid #ccc; border-radius:4px; font-size:12px;">
+            <input type="date" id="ev-fecha" style="padding:7px; border:1px solid #ccc; border-radius:4px; font-size:12px;">
+            <input type="time" id="ev-hora" style="padding:7px; border:1px solid #ccc; border-radius:4px; font-size:12px;">
+        </div>
+        <!-- Campos de aseguradora con id compatibles -->
+        <div style="display:flex; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
+            <input type="text" id="ev-seguro" placeholder="Aseguradora (Ej: Río Uruguay / R.C.)" style="flex:1; min-width:180px; padding:7px; border:1px solid #ccc; border-radius:4px; font-size:12px;">
+            <input type="text" id="ev-poliza" placeholder="N° Póliza / Certificado" style="flex:1; min-width:140px; padding:7px; border:1px solid #ccc; border-radius:4px; font-size:12px;">
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button onclick="window.guardarYExportarJornada(true)" style="background:#27ae60; color:white; border:none; padding:8px 16px; border-radius:4px; cursor:pointer; font-weight:bold; font-size:12px;">💾 Guardar Jornada y Descargar Nómina Excel</button>
+        </div>
+    </div>
+    
+    <!-- 👈 NUEVO: Contenedor para próximos eventos -->
+    <div id="contenedor-proximos-eventos" style="margin-bottom:15px;"></div>
+
+    <!-- Contenedor donde se dibuja la tabla de padrón y checkboxes -->
+    <div id="lista-eventos"><p style="text-align:center; color:#7f8c8d;">Cargando...</p></div>
+</div>
+        <!-- SECCIÓN 3: VENCIMIENTOS DE TRÁMITES INSTITUCIONALES (Con tus 12 ítems y edición) -->
+        <div id="seccion-tramites" style="display:none;">
+            <div style="background:#f8f9fa; padding:15px; border-radius:6px; border:1px solid #dcdde1; margin-bottom:15px;">
+                <h4 style="margin:0 0 8px 0; color:#2c3e50; font-size:14px;">📑 Carga y Actualización de Trámites e Habilitaciones</h4>
+                <p style="font-size:11px; color:#555; margin-top:0;">Seleccioná el trámite, cargá sus fechas de vencimiento y guardá o actualizá sus datos (organismo, gestor, requisitos, demora, profesional y contacto).</p>
+                
+                <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+                    <select id="tra-doc" style="flex:2; min-width:240px; padding:6px; border:1px solid #ccc; border-radius:4px; font-size:12px;" onchange="window.completarDatosPreset(this.value)">
+                        <option value="">-- Seleccionar Trámite / Documentación --</option>
+                        <option value="Certificado de Municipalidad">Certificado de Municipalidad</option>
+                        <option value="Certificado Electrico">Certificado Electrico</option>
+                        <option value="Contrato de Alquiler">Contrato de Alquiler</option>
+                        <option value="Habilitacion de Salud Publica">Habilitacion de Salud Publica</option>
+                        <option value="Contrato de Seguro de R.C.">Contrato de Seguro de R.C.</option>
+                        <option value="Contrato de Servicio de Emergencias Medicas">Contrato de Servicio de Emergencias Medicas</option>
+                        <option value="Habilitacion de Bomberos">Habilitacion de Bomberos</option>
+                        <option value="Control de Calidad de Agua">Control de Calidad de Agua</option>
+                        <option value="Constancia de Limpieza de Tanques de Agua">Constancia de Limpieza de Tanques de Agua</option>
+                        <option value="Exencion como Generador de Residuos Patogenicos">Exencion como Generador de Residuos Patogenicos</option>
+                        <option value="Matafuegos">Matafuegos</option>
+                        <option value="Junta de Discapacidad">Junta de Discapacidad</option>
+                        <option value="Factibilidad de funcionamiento">Factibilidad de funcionamiento</option>
+                    </select>
+                    <input type="text" id="tra-organismo" placeholder="Organismo" style="flex:1; min-width:160px; padding:6px; border:1px solid #ccc; border-radius:4px; font-size:12px;">
+                    <input type="text" id="tra-gestor" placeholder="Gestor / Encargado" style="flex:1; min-width:140px; padding:6px; border:1px solid #ccc; border-radius:4px; font-size:12px;">
+                </div>
+
+                <div style="display:flex; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+                    <div style="flex:1; min-width:130px;">
+                        <label style="font-size:10px; font-weight:bold;">Vencimiento C.E.T.:</label>
+                        <input type="date" id="tra-vto-cet" style="width:100%; padding:6px; border:1px solid #ccc; border-radius:4px; font-size:12px;">
+                    </div>
+                    <div style="flex:1; min-width:130px;">
+                        <label style="font-size:10px; font-weight:bold;">Vencimiento C.D.:</label>
+                        <input type="date" id="tra-vto-cd" style="width:100%; padding:6px; border:1px solid #ccc; border-radius:4px; font-size:12px;">
+                    </div>
+                    <div style="flex:1; min-width:100px;">
+                        <label style="font-size:10px; font-weight:bold;">Tiempo / Demora:</label>
+                        <input type="text" id="tra-demora" placeholder="Ej: 20 días" style="width:100%; padding:6px; border:1px solid #ccc; border-radius:4px; font-size:12px;">
+                    </div>
+                    <div style="flex:1; min-width:130px;">
+                        <label style="font-size:10px; font-weight:bold;">Profesional:</label>
+                        <input type="text" id="tra-prof" placeholder="Profesional a buscar" style="width:100%; padding:6px; border:1px solid #ccc; border-radius:4px; font-size:12px;">
+                    </div>
+                    <div style="flex:1; min-width:110px;">
+                        <label style="font-size:10px; font-weight:bold;">Contacto:</label>
+                        <input type="text" id="tra-contacto" placeholder="Teléfono" style="width:100%; padding:6px; border:1px solid #ccc; border-radius:4px; font-size:12px;">
+                    </div>
+                </div>
+
+                <div style="margin-bottom:10px;">
+                    <textarea id="tra-requisitos" placeholder="Documentación necesaria para realizar el trámite..." style="width:100%; height:40px; padding:6px; border:1px solid #ccc; border-radius:4px; font-size:12px;"></textarea>
+                </div>
+
+                <button onclick="window.guardarTramiteInstitucional()" style="background:#8e44ad; color:white; border:none; padding:8px 16px; border-radius:4px; cursor:pointer; font-weight:bold; font-size:12px;">💾 Guardar / Actualizar Trámite</button>
+            </div>
+
+            <div id="lista-tramites"><p style="text-align:center; color:#7f8c8d;">Cargando...</p></div>
+        </div>
+
+    </div>
 </div>    
+	
 <script>
     const firebaseConfig = { apiKey: "AIzaSyAugXXx_b_wKFByhDbLZslk2HA_UTzrzd8", authDomain: "clinicaintegral-5c488.firebaseapp.com", databaseURL: "https://clinicaintegral-5c488-default-rtdb.firebaseio.com", projectId: "clinicaintegral-5c488", storageBucket: "clinicaintegral-5c488.firebasestorage.app", messagingSenderId: "184090967634", appId: "1:184090967634:web:09715937b33ea48288698b" };
     firebase.initializeApp(firebaseConfig);
@@ -2223,7 +2466,8 @@ function iniciarRelojViolentoPresion(elementoId, fechaLimiteIso) {
 
     actualizar();
     setInterval(actualizar, 1000);
-}    	
+}
+	
 </script>
 </body>
 </html>
