@@ -678,13 +678,91 @@
         }
     }
 
-    function borradoMasivoLegajos() {
-        if(!confirm("⚠️ ¿BORRAR TODOS LOS PDFs/FOTOS?")) return;
-        if(prompt("Escribe BORRAR:") !== "BORRAR") return;
-        let act = {};
-        Object.keys(pacs).forEach(n => { ['foto', 'asistF', 'infMenF', 'infoF', 'pmF', 'rhcF', 'confF', 'iiieF', 'planF', 'presuF', 'dniDoc', 'cudDoc'].forEach(c => { act[`pacientes/${n}/${c}`] = null; act[`pacientes/${n}/${c}_link`] = null; }); });
-        database.update(act).then(() => { alert("Legajos Limpios"); cerrar(); });
+    const CAMPOS_LIMPIEZA_LEGAJO = [
+    { key: 'foto', label: 'Foto de perfil (foto)' },
+    { key: 'asistF', label: 'Asistencia (asistF)' },
+    { key: 'infMenF', label: 'Informe Mensual (infMenF)' },
+    { key: 'infoF', label: 'Informe Semestral (infoF)' },
+    { key: 'pmF', label: 'Prescripción Médica / P.M (pmF)' },
+    { key: 'rhcF', label: 'RHC (rhcF)' },
+    { key: 'confF', label: 'Conformidad (confF)' },
+    { key: 'iiieF', label: 'I.I / I.E (iiieF)' },
+    { key: 'planF', label: 'Plan de Trabajo (planF)' },
+    { key: 'presuF', label: 'Presupuesto (presuF)' },
+    { key: 'dniDoc', label: 'DNI (dniDoc)' },
+    { key: 'cudDoc', label: 'CUD (cudDoc)' }
+];
+
+function borradoMasivoLegajos() {
+    let modal = document.getElementById('modalSelectorLimpiezaLegajos');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'modalSelectorLimpiezaLegajos';
+        modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.65);z-index:9999;display:flex;align-items:center;justify-content:center;padding:15px;';
+        modal.innerHTML = `
+            <div style="background:#fff;color:#222;max-width:460px;width:100%;border-radius:10px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,0.3);font-family:sans-serif;">
+                <h3 style="margin:0 0 8px;color:#c0392b;">🗑️ Seleccionar documentos a borrar</h3>
+                <p style="margin:0 0 12px;font-size:13px;color:#555;">Marcá solo los campos que querés eliminar de <b>todos</b> los pacientes:</p>
+                <div style="display:flex;gap:8px;margin-bottom:10px;">
+                    <button type="button" onclick="toggleTodosLimpiezaLegajos(true)" style="padding:5px 10px;font-size:12px;cursor:pointer;">Marcar todos</button>
+                    <button type="button" onclick="toggleTodosLimpiezaLegajos(false)" style="padding:5px 10px;font-size:12px;cursor:pointer;">Desmarcar todos</button>
+                </div>
+                <div id="listaChecksLimpiezaLegajos" style="max-height:280px;overflow-y:auto;border:1px solid #ddd;border-radius:6px;padding:10px;margin-bottom:15px;display:grid;grid-template-columns:1fr 1fr;gap:8px;"></div>
+                <div style="display:flex;justify-content:flex-end;gap:10px;">
+                    <button type="button" onclick="cerrarSelectorLimpiezaLegajos()" style="padding:8px 14px;background:#7f8c8d;color:#fff;border:none;border-radius:5px;cursor:pointer;">Cancelar</button>
+                    <button type="button" onclick="ejecutarBorradoSelectivoLegajos()" style="padding:8px 14px;background:#e67e22;color:#fff;border:none;border-radius:5px;font-weight:bold;cursor:pointer;">Borrar seleccionados</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
     }
+
+    const cont = document.getElementById('listaChecksLimpiezaLegajos');
+    cont.innerHTML = CAMPOS_LIMPIEZA_LEGAJO.map(item => `
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;padding:4px;border-radius:4px;background:#f9f9f9;">
+            <input type="checkbox" class="chk-limpieza-legajo" value="${item.key}">
+            <span>${item.label}</span>
+        </label>
+    `).join('');
+
+    modal.style.display = 'flex';
+}
+
+function toggleTodosLimpiezaLegajos(marcar) {
+    document.querySelectorAll('.chk-limpieza-legajo').forEach(chk => {
+        chk.checked = marcar;
+    });
+}
+
+function cerrarSelectorLimpiezaLegajos() {
+    const modal = document.getElementById('modalSelectorLimpiezaLegajos');
+    if (modal) modal.style.display = 'none';
+}
+
+function ejecutarBorradoSelectivoLegajos() {
+    const seleccionados = Array.from(document.querySelectorAll('.chk-limpieza-legajo:checked')).map(chk => chk.value);
+    if (seleccionados.length === 0) {
+        alert("Seleccioná al menos un campo para borrar.");
+        return;
+    }
+
+    if (!confirm(`⚠️ ¿BORRAR de TODOS los pacientes estos campos?\n\n${seleccionados.join(', ')}`)) return;
+    if (prompt("Escribe BORRAR para confirmar:") !== "BORRAR") return;
+
+    const act = {};
+    Object.keys(pacs || {}).forEach(n => {
+        seleccionados.forEach(c => {
+            act[`pacientes/${n}/${c}`] = null;
+            act[`pacientes/${n}/${c}_link`] = null;
+        });
+    });
+
+    database.update(act).then(() => {
+        alert("Campos seleccionados eliminados correctamente.");
+        cerrarSelectorLimpiezaLegajos();
+        if (typeof cerrar === 'function') cerrar();
+    });
+}
 
     function borradoMasivoSalas() {
         if(confirm("¿Limpiar todos los concurrentes de las salas?")) {
