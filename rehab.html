@@ -648,6 +648,26 @@
         'Jueves': [10, 11],
         'Viernes': [1, 4, 10, 11]
     };
+let profsRehab = {}; 
+let turnosProf = {}; 
+
+// Leer empleados filtrando solo los de REHAB
+firebase.database().ref('SISTEMA_PERSONAL/empleados').on('value', (snap) => {
+    const todos = snap.val() || {};
+    profsRehab = {};
+    Object.keys(todos).forEach(k => {
+        const emp = todos[k];
+        if (emp && (emp.c || '').toUpperCase().trim() === 'REHAB') {
+            profsRehab[k] = emp;
+        }
+    });
+});
+
+// Leer asignación de profesionales por turno
+database.child('turnos_prof').on('value', (snap) => {
+    turnosProf = snap.val() || {};
+    render();
+});
     const legajosDef = [ {id:'asistF', n:'ASISTENCIA', s:'As'}, {id:'infMenF', n:'INF MENSUAL', s:'Im'}, {id:'infoF', n:'INF SEM', s:'Is'}, {id:'pmF', n:'P.M', s:'Pm'}, {id:'rhcF', n:'RHC', s:'Rh'}, {id:'confF', n:'CONF', s:'Cf'}, {id:'iiieF', n:'I.I/I.E', s:'Ii'}, {id:'planF', n:'TRABAJO', s:'Pl'}, {id:'presuF', n:'PRESUPUESTO', s:'Pr'}, {id:'otroDoc', n:'OTROS', s:'O'}, {id:'cudDoc', n:'CUD', s:'C'} ];
     const legajosSAEI = [ {id:'actaF', n:'ACTA', s:'Ac'}, {id:'certifF', n:'CERTIFICADO', s:'Ce'}, {id:'pmF', n:'P.M', s:'Pm'}, {id:'rhcF', n:'R.H', s:'Rh'}, {id:'confF', n:'CONF', s:'Cf'}, {id:'iiieF', n:'I.E', s:'Ie'}, {id:'presuF', n:'PRESUPUESTO', s:'Pr'}, {id:'ppiF', n:'PPI', s:'Pp'}, {id:'anexosF', n:'ANEXOS', s:'An'}, {id:'otrosF', n:'OTROS SAEI', s:'Ot'} ];
     
@@ -699,41 +719,44 @@
 
     function abrirMasivo() { document.getElementById('modal-masivo').style.display='block'; document.getElementById('overlay').style.display='block'; }
     function actualizarEdad(f, id) { if(!f) return; const hoy = new Date(); const nac = new Date(f); let e = hoy.getFullYear() - nac.getFullYear(); if (hoy.getMonth() < nac.getMonth() || (hoy.getMonth() === nac.getMonth() && hoy.getDate() < nac.getDate())) e--; document.getElementById(id).value = e; }
-	function render() {
-        const t = document.getElementById('tablero'); if(!t) return;
-        
-        const inhos = (restriccionesConsultorios[diaAct] || []);
-        
-        // Calculamos cuántas columnas visibles hay (la de la Hora + los consultorios habilitados)
-        const columnasVisibles = 1 + (11 - inhos.length);
-        t.style.gridTemplateColumns = `repeat(${columnasVisibles}, minmax(0, 1fr))`;
+function render() {
+    const t = document.getElementById('tablero'); if(!t) return;
+    
+    const inhos = (restriccionesConsultorios[diaAct] || []);
+    const columnasVisibles = 1 + (11 - inhos.length);
+    t.style.gridTemplateColumns = `repeat(${columnasVisibles}, minmax(0, 1fr))`;
 
-        let htmlCompleto = '<div class="cell h-cell">H</div>';
+    let htmlCompleto = '<div class="cell h-cell">H</div>';
+    for(let i=1; i<=11; i++) {
+        if (inhos.includes(i)) continue;
+        htmlCompleto += `<div class="cell h-cell" title="${nombresC[i]}">C${i}<br><span style="font-size:6px; font-weight:normal">${nombresC[i]}</span></div>`;
+    }
+
+    const hoy = new Date();
+    
+    horas.forEach(h => {
+        htmlCompleto += `<div class="cell h-cell">${h}</div>`;
         for(let i=1; i<=11; i++) {
             if (inhos.includes(i)) continue;
-            htmlCompleto += `<div class="cell h-cell" title="${nombresC[i]}">C${i}<br><span style="font-size:6px; font-weight:normal">${nombresC[i]}</span></div>`;
-        }
 
-        const hoy = new Date();
-        
-        horas.forEach(h => {
-            htmlCompleto += `<div class="cell h-cell">${h}</div>`;
-            for(let i=1; i<=11; i++) {
-                if (inhos.includes(i)) continue;
-
-                const n = (db[diaAct] && db[diaAct][`${h}-${i}`]) || "";
-                let cl = "";
-                if(n && pacs[n] && pacs[n].cud) {
-                    const d = (new Date(pacs[n].cud) - hoy) / 86400000;
-                    if(d <= 30) cl = "vence-30"; else if(d <= 60) cl = "vence-60";
-                }
-                htmlCompleto += `<div class="cell ${n?'paciente-celda':''} ${cl}" onclick="abrir('${n}')">${n}</div>`;
+            const n = (db[diaAct] && db[diaAct][`${h}-${i}`]) || "";
+            let cl = "";
+            if(n && pacs[n] && pacs[n].cud) {
+                const d = (new Date(pacs[n].cud) - hoy) / 86400000;
+                if(d <= 30) cl = "vence-30"; else if(d <= 60) cl = "vence-60";
             }
-        });
 
-        t.innerHTML = htmlCompleto;
-    }
-    
+            const profInfo = (turnosProf[diaAct] && turnosProf[diaAct][`${h}-${i}`]) || null;
+            const profTag = (n && profInfo && profInfo.nombre) 
+                ? `<br><span style="font-size:7px; color:#2c3e50; font-weight:normal;">🩺 ${profInfo.nombre} (${profInfo.profesion || ''})</span>` 
+                : "";
+
+            htmlCompleto += `<div class="cell ${n?'paciente-celda':''} ${cl}" onclick="abrir('${n}')">${n}${profTag}</div>`;
+        }
+    });
+
+    t.innerHTML = htmlCompleto;
+}
     function abrir(n) { 
         if(!n || !pacs[n]) return; nF = n; const p = pacs[n]; tempFiles = {}; 
         document.getElementById('m-titulo').innerText = n; 
@@ -872,7 +895,6 @@ function cerrarReset() {
 async function prepararBorradoIndividual() {
     let dia = prompt("¿Día? (Ej: Lunes, Martes...)");
     if(!dia) return;
-    
     dia = dia.trim();
     dia = dia.charAt(0).toUpperCase() + dia.slice(1).toLowerCase();
     
@@ -881,38 +903,30 @@ async function prepararBorradoIndividual() {
     
     let hora = prompt("¿Hora? (Ej: 13:00 o 13)");
     if(!hora) return;
+    if (!hora.includes(':')) hora = hora + ":00";
 
-    if (!hora.includes(':')) {
-        hora = hora + ":00";
-    }
-
-    const clave = `${hora}-${cons}`; // Ej: "13:00-1"
-    
-    // Apuntamos directo y explícitamente desde la raíz de la base de datos
+    const clave = `${hora}-${cons}`;
     const refTurno = firebase.database().ref('rehab/turnos').child(dia).child(clave);
 
     try {
         const snapshot = await refTurno.once('value');
-        
         if (!snapshot.exists()) {
-            alert(`❌ No se encontró ningún turno en: Lunes -> ${clave}`);
+            alert(`❌ No se encontró ningún turno en: ${dia} -> ${clave}`);
             return;
         }
-
         const pacienteActual = snapshot.val();
-
         if (confirm(`¿Borrar el turno de ${dia} a las ${hora} (Cons ${cons}) de: "${pacienteActual}"?`)) {
             await refTurno.remove();
-            
+            await firebase.database().ref('rehab/turnos_prof').child(dia).child(clave).remove();
             alert(`✅ ¡Turno borrado con éxito de Firebase!`);
             location.reload();
         }
-
     } catch(e) {
         console.error(e);
         alert("Error al intentar borrar: " + e.message);
     }
 }
+
 // Función para resetear todo el turnero (Fin de mes)
 function borradoMasivoTurnos() {
     if(confirm("⚠️ ATENCIÓN: Vas a borrar TODOS los turnos de Rehabilitación. ¿Continuar?")) {
@@ -923,46 +937,95 @@ function borradoMasivoTurnos() {
     }
 }
     // --- NUEVO: Se actualizaron los selectores (al buscar ".fr") para que miren dentro del Modal de Alta si este existe ---
-    function registrar() {
-        // Modificación para buscar los inputs dentro del modal si está abierto, sino usa los originales
-        const modalVisible = document.getElementById('modal-alta') && document.getElementById('modal-alta').style.display !== 'none';
-        const contenedor = modalVisible ? document.getElementById('modal-alta') : document;
-        
-        const nom = contenedor.querySelector('#p-nom').value.trim(); if(!nom) return;
-        const filas = contenedor.querySelectorAll('#area-f .fr');
-        let error = false;
-        filas.forEach(f => {
-            const d = f.querySelector('.d').value, h = f.querySelector('.h').value, e = Number(f.querySelector('.e').value);
-			if (restriccionesConsultorios[d] && restriccionesConsultorios[d].includes(e)) {
-                alert(`¡ERROR! El consultorio C${e} no está habilitado los días ${d}.`);
-                error = true;
-                return;
-            }
-            if(db[d] && db[d][`${h}-${e}`] && db[d][`${h}-${e}`] !== nom) { alert("¡ERROR! El turno " + h + " en C" + e + " ya está ocupado."); error = true; }
-        });
-        if(error) return;
-        pacs[nom] = { 
-            dni: contenedor.querySelector('#p-dni').value, 
-            nac: contenedor.querySelector('#p-nac').value, 
-            edad: contenedor.querySelector('#p-edad').value, 
-            pres: contenedor.querySelector('#p-pres').value, 
-            tel: contenedor.querySelector('#p-tel').value, 
-            os: contenedor.querySelector('#p-os').value, 
-            cud: contenedor.querySelector('#p-cud').value, 
-            diag: contenedor.querySelector('#p-diag').value,
-			audit: 'P',
-			cobertura_desde: contenedor.querySelector('#p-cob-desde')?.value || "",
-            cobertura_hasta: contenedor.querySelector('#p-cob-hasta')?.value || ""
-        };
-        filas.forEach(f => { const d = f.querySelector('.d').value, h = f.querySelector('.h').value, e = f.querySelector('.e').value; if(!db[d]) db[d] = {}; db[d][`${h}-${e}`] = nom; });
-        
-        database.update({ pacientes: pacs, turnos: db }).then(() => { 
-            alert("Guardado"); 
-            if(modalVisible) { document.getElementById('modal-alta').style.display = 'none'; document.getElementById('overlay').style.display = 'none'; }
-        });
-    }
+   function registrar() {
+    const modalVisible = document.getElementById('modal-alta') && document.getElementById('modal-alta').style.display !== 'none';
+    const contenedor = modalVisible ? document.getElementById('modal-alta') : document;
+    
+    const nom = contenedor.querySelector('#p-nom').value.trim(); 
+    if(!nom) return;
+    const filas = contenedor.querySelectorAll('#area-f .fr');
+    let error = false;
 
-    function setDia(d) { diaAct = d; render(); renderMapa(); }
+    filas.forEach(f => {
+        const d = f.querySelector('.d').value;
+        const h = f.querySelector('.h').value;
+        const e = Number(f.querySelector('.e').value);
+        const profKey = f.querySelector('.prof')?.value || '';
+
+        if (restriccionesConsultorios[d] && restriccionesConsultorios[d].includes(e)) {
+            alert(`¡ERROR! El consultorio C${e} no está habilitado los días ${d}.`);
+            error = true;
+            return;
+        }
+        if (db[d] && db[d][`${h}-${e}`] && db[d][`${h}-${e}`] !== nom) { 
+            alert("¡ERROR! El turno " + h + " en C" + e + " ya está ocupado."); 
+            error = true; 
+            return;
+        }
+        if (profKey && turnosProf[d]) {
+            Object.keys(turnosProf[d]).forEach(slot => {
+                if (slot.startsWith(h + '-') && slot !== `${h}-${e}`) {
+                    const asig = turnosProf[d][slot];
+                    if (asig && asig.profKey === profKey) {
+                        const pacOcupado = db[d]?.[slot] || 'otro paciente';
+                        alert(`¡ERROR! ${asig.nombre} ya atiende a "${pacOcupado}" el ${d} a las ${h}.`);
+                        error = true;
+                    }
+                }
+            });
+        }
+    });
+    if(error) return;
+
+    const profsPaciente = new Set();
+
+    filas.forEach(f => { 
+        const d = f.querySelector('.d').value;
+        const h = f.querySelector('.h').value;
+        const e = f.querySelector('.e').value;
+        const profKey = f.querySelector('.prof')?.value || '';
+
+        if(!db[d]) db[d] = {}; 
+        db[d][`${h}-${e}`] = nom; 
+
+        if (profKey && profsRehab[profKey]) {
+            if(!turnosProf[d]) turnosProf[d] = {};
+            const infoP = profsRehab[profKey];
+            turnosProf[d][`${h}-${e}`] = {
+                profKey: profKey,
+                id: infoP.id || profKey,
+                nombre: infoP.n || '',
+                profesion: infoP.profesion || ''
+            };
+            profsPaciente.add(`${infoP.n} (${infoP.profesion || ''})`);
+        }
+    });
+
+    pacs[nom] = { 
+        dni: contenedor.querySelector('#p-dni').value, 
+        nac: contenedor.querySelector('#p-nac').value, 
+        edad: contenedor.querySelector('#p-edad').value, 
+        pres: contenedor.querySelector('#p-pres').value, 
+        tel: contenedor.querySelector('#p-tel').value, 
+        os: contenedor.querySelector('#p-os').value, 
+        cud: contenedor.querySelector('#p-cud').value, 
+        diag: contenedor.querySelector('#p-diag').value,
+        audit: 'P',
+        cobertura_desde: contenedor.querySelector('#p-cob-desde')?.value || "",
+        cobertura_hasta: contenedor.querySelector('#p-cob-hasta')?.value || "",
+        profesionales: Array.from(profsPaciente)
+    };
+    
+    database.update({ pacientes: pacs, turnos: db, turnos_prof: turnosProf }).then(() => { 
+        alert("Guardado"); 
+        if(modalVisible) { 
+            document.getElementById('modal-alta').style.display = 'none'; 
+            document.getElementById('overlay').style.display = 'none'; 
+        }
+    });
+}
+
+	function setDia(d) { diaAct = d; render(); renderMapa(); }
    function renderLista() {    
         const l = document.getElementById('lista-pacs');    
         const b = document.getElementById('search').value.toLowerCase();    
@@ -1047,28 +1110,56 @@ function borradoMasivoTurnos() {
             b.innerHTML += row;
         });
     }
-function generarFilas(t, s) { 
-        let selectElement = document.getElementById(s);
-        let areaF = document.getElementById(t);
-        
-        if (document.getElementById('modal-alta') && document.getElementById('modal-alta').style.display !== 'none') {
-            selectElement = document.getElementById('modal-alta').querySelector('#' + s);
-            areaF = document.getElementById('modal-alta').querySelector('#' + t);
-        }
+function coincideEspecialidad(nombreConsultorio, profesionEmp) {
+    const nc = (nombreConsultorio || '').toUpperCase();
+    const pr = (profesionEmp || '').toUpperCase().trim();
+    if (!nc || !pr) return true;
 
-        const cant = selectElement.value; let a = areaF; a.innerHTML = ""; 
-        for(let i=0; i<cant; i++) {
-            a.innerHTML += `<div class="fr" style="display:flex; gap:2px; margin-top:3px">
-                <select class="d" onchange="actualizarConsultoriosFila(this)">${dias.map(d => `<option>${d}</option>`).join('')}</select>
-                <select class="e" onchange="actualizarFiltroRegistro(this)"></select>
-                <select class="h">${horas.map(h => `<option value="${h}">${h}</option>`).join('')}</select>
-            </div>`; 
-            
-            // Disparamos la actualización inicial de la fila recién creada
-            actualizarConsultoriosFila(a.lastElementChild.querySelector('.d'));
+    if (nc.includes('MULTI') || nc.includes('GENERAL') || nc.includes('BOX')) return true;
+
+    const mapa = [
+        { clavesCons: ['TERAPIA OCUPACIONAL', 'T.O', 'TO'], siglas: ['TO', 'TERAPIA OCUPACIONAL'] },
+        { clavesCons: ['KINESIO', 'KINE', 'FISIOTERAPIA'], siglas: ['KINE', 'KINESIOLOGIA', 'KINESIOLOGÍA', 'KT'] },
+        { clavesCons: ['FONO', 'LENGUAJE'], siglas: ['FONO', 'FONOAUDIOLOGIA', 'FONOAUDIOLOGÍA'] },
+        { clavesCons: ['PSICOPEDAG', 'PSP'], siglas: ['PSP', 'PSICOPEDAGOGIA', 'PSICOPEDAGOGÍA'] },
+        { clavesCons: ['PSICOLOG', 'PSI'], siglas: ['PSI', 'PSICOLOGIA', 'PSICOLOGÍA'] },
+        { clavesCons: ['PSICOMOTRIC', 'PSM'], siglas: ['PSM', 'PSICOMOTRICIDAD'] },
+        { clavesCons: ['NUTRIC', 'NUT'], siglas: ['NUT', 'NUTRICION', 'NUTRICIÓN'] },
+        { clavesCons: ['MUSICOTERAP', 'MT'], siglas: ['MT', 'MUSICOTERAPIA'] },
+        { clavesCons: ['MEDICO', 'MÉDICO', 'FISIATRA'], siglas: ['MED', 'MEDICO', 'MÉDICO', 'FISIATRA'] }
+    ];
+
+    for (const regla of mapa) {
+        if (regla.clavesCons.some(c => nc.includes(c))) {
+            return regla.siglas.includes(pr);
         }
     }
+    return nc.includes(pr) || pr.includes(nc);
+}
 
+function generarFilas(t, s) { 
+    let selectElement = document.getElementById(s);
+    let areaF = document.getElementById(t);
+    
+    if (document.getElementById('modal-alta') && document.getElementById('modal-alta').style.display !== 'none') {
+        selectElement = document.getElementById('modal-alta').querySelector('#' + s);
+        areaF = document.getElementById('modal-alta').querySelector('#' + t);
+    }
+
+    const cant = selectElement.value; 
+    let a = areaF; 
+    a.innerHTML = ""; 
+    for(let i = 0; i < cant; i++) {
+        a.innerHTML += `<div class="fr" style="display:flex; gap:2px; margin-top:3px; flex-wrap:wrap;">
+            <select class="d" onchange="actualizarConsultoriosFila(this)">${dias.map(d => `<option>${d}</option>`).join('')}</select>
+            <select class="e" onchange="actualizarFiltroRegistro(this)"></select>
+            <select class="h">${horas.map(h => `<option value="${h}">${h}</option>`).join('')}</select>
+            <select class="prof" style="flex:1; min-width:130px;"><option value="">-- Profesional --</option></select>
+        </div>`; 
+        
+        actualizarConsultoriosFila(a.lastElementChild.querySelector('.d'));
+    }
+}
     function actualizarConsultoriosFila(el) {
         const fila = el.closest('.fr');
         const diaSeleccionado = fila.querySelector('.d').value;
@@ -1085,38 +1176,71 @@ function generarFilas(t, s) {
         // Actualizamos las horas disponibles para el primer consultorio resultante
         actualizarFiltroRegistro(selectCons);
     }
-
-    function actualizarFiltroRegistro(el) {
-        const fila = el.closest('.fr'); 
-        const d = fila.querySelector('.d').value; 
-        const c = fila.querySelector('.e').value; 
-        const hSel = fila.querySelector('.h');
-        
-        if(!c) {
-            hSel.innerHTML = '<option>SIN CONSULTORIO</option>';
-            return;
-        }
-
-        let html = ""; 
-        horas.forEach(h => { 
-            if (!(db[d] && db[d][`${h}-${c}`])) html += `<option value="${h}">${h}</option>`; 
-        });
-        hSel.innerHTML = html || '<option>OCUPADO</option>';
+function actualizarFiltroRegistro(el) {
+    const fila = el.closest('.fr'); 
+    const d = fila.querySelector('.d').value; 
+    const c = fila.querySelector('.e').value; 
+    const hSel = fila.querySelector('.h');
+    const profSel = fila.querySelector('.prof');
+    
+    if(!c) {
+        hSel.innerHTML = '<option>SIN CONSULTORIO</option>';
+        if (profSel) profSel.innerHTML = '<option value="">-- Sin profesional --</option>';
+        return;
     }
+
+    let htmlHoras = ""; 
+    horas.forEach(h => { 
+        if (!(db[d] && db[d][`${h}-${c}`])) htmlHoras += `<option value="${h}">${h}</option>`; 
+    });
+    hSel.innerHTML = htmlHoras || '<option>OCUPADO</option>';
+
+    if (profSel) {
+        const nombreCons = nombresC[Number(c)] || '';
+        const listaFiltrada = Object.keys(profsRehab)
+            .map(k => ({ key: k, ...profsRehab[k] }))
+            .filter(p => coincideEspecialidad(nombreCons, p.profesion))
+            .sort((a, b) => (a.n || '').localeCompare(b.n || ''));
+
+        if (listaFiltrada.length === 0) {
+            profSel.innerHTML = `<option value="">-- Sin prof. de ${nombreCons} --</option>`;
+        } else {
+            profSel.innerHTML = `<option value="">-- Profesional (${nombreCons}) --</option>` + 
+                listaFiltrada.map(p => `<option value="${p.key}">${p.n} (${p.profesion || '-'})</option>`).join('');
+        }
+    }
+}
+ 
 	function actualizarConsultoriosExtra() {
-        const d = document.getElementById('ex-dia').value;
-        const cSel = document.getElementById('ex-cons');
-        if(!d || !cSel) return;
-        
-        const inhos = restriccionesConsultorios[d] || [];
-        let opciones = "";
-        for(let j = 1; j <= 11; j++) {
-            if(inhos.includes(j)) continue;
-            opciones += `<option value="${j}">C${j} - ${nombresC[j]}</option>`;
-        }
-        cSel.innerHTML = opciones;
-        actualizarHorasLibresExtra();
+    const d = document.getElementById('ex-dia')?.value;
+    const cSel = document.getElementById('ex-cons');
+    const profSel = document.getElementById('ex-prof');
+    if (!d || !cSel) return;
+
+    const inhos = restriccionesConsultorios[d] || [];
+    let opciones = '';
+    for (let j = 1; j <= 11; j++) {
+        if (inhos.includes(j)) continue;
+        opciones += `<option value="${j}">C${j} - ${nombresC[j]}</option>`;
     }
+    cSel.innerHTML = opciones;
+
+    actualizarHorasLibresExtra();
+
+    if (profSel && typeof profsRehab === 'object' && profsRehab) {
+        const c = Number(cSel.value);
+        const nombreCons = nombresC[c] || '';
+        const listaFiltrada = Object.keys(profsRehab)
+            .map(k => ({ key: k, ...profsRehab[k] }))
+            .filter(p => coincideEspecialidad(nombreCons, p.profesion))
+            .sort((a, b) => (a.n || '').localeCompare(b.n || ''));
+
+        profSel.innerHTML = listaFiltrada.length === 0
+            ? `<option value="">-- Sin prof. de ${nombreCons} --</option>`
+            : `<option value="">-- Profesional (${nombreCons}) --</option>` +
+              listaFiltrada.map(p => `<option value="${p.key}">${p.n} (${p.profesion || '-'})</option>`).join('');
+    }
+}
 	let zoomActual = 1.3; // Arranca un poco más grande por defecto
 
     function cambiarZoom(cuanto) {
@@ -1136,10 +1260,17 @@ function generarFilas(t, s) {
         }
     }
     function eliminarPaciente() {
-        if(!confirm("¿Borrar definitivamente a " + nF + "?")) return;
-        dias.forEach(d => { if(db[d]) Object.keys(db[d]).forEach(k => { if(db[d][k] === nF) delete db[d][k]; }); });
-        database.update({ [`pacientes/${nF}`]: null, turnos: db }).then(() => { alert("Eliminado"); cerrar(); });
-    }
+    if(!confirm("¿Borrar definitivamente a " + nF + "?")) return;
+    dias.forEach(d => { 
+        if(db[d]) Object.keys(db[d]).forEach(k => { 
+            if(db[d][k] === nF) {
+                delete db[d][k];
+                if(turnosProf[d]) delete turnosProf[d][k];
+            }
+        }); 
+    });
+    database.update({ [`pacientes/${nF}`]: null, turnos: db, turnos_prof: turnosProf }).then(() => { alert("Eliminado"); cerrar(); });
+}
 
     function abrirPanelFac() { 
         const c = document.getElementById('lista-asistencias-completa'); c.innerHTML = ""; 
