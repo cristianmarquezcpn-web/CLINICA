@@ -1118,7 +1118,6 @@ function normalizarEsp(txt) {
         .replace(/[^A-Z0-9. ]+/g, ' ')
         .trim();
 }
-
 function coincideEspecialidad(nombreConsultorio, profesionEmpleado) {
     const nc = normalizarEsp(nombreConsultorio);
     const pr = normalizarEsp(profesionEmpleado);
@@ -1128,8 +1127,9 @@ function coincideEspecialidad(nombreConsultorio, profesionEmpleado) {
         { cons: ['TERAPIA OCUPACIONAL', 'T.O', 'TO'], profs: ['TO', 'T.O', 'TERAPIA OCUPACIONAL', 'TERAPISTA OCUPACIONAL'] },
         { cons: ['KINESIOLOGIA', 'KINESIO', 'KINE'], profs: ['KINE', 'KINESIOLOGO', 'KINESIOLOGA', 'KINESIOLOGIA', 'FISIOTERAPEUTA', 'KT'] },
         { cons: ['FONOAUDIOLOGIA', 'FONO'], profs: ['FONO', 'FONOAUDIOLOGO', 'FONOAUDIOLOGA', 'FONOAUDIOLOGIA'] },
+        // Psicopedagogía ANTES que Psicología
         { cons: ['PSICOPEDAGOGIA', 'PSICOPEDAG', 'PSP'], profs: ['PSP', 'PSICOPEDAGOGO', 'PSICOPEDAGOGA', 'PSICOPEDAGOGIA'] },
-        { cons: ['PSICOLOGIA', 'PSICOLOG', 'PSI'], profs: ['PSI', 'PSICOLOGO', 'PSICOLOGA', 'PSICOLOGIA', 'PSIQUIATRA'] },
+        { cons: ['PSICOLOGIA', 'PSICOLOG', 'PSI'], profs: ['PSICOLOGO', 'PSICOLOGA', 'PSICOLOGIA', 'PSI'] },
         { cons: ['PSICOMOTRICIDAD', 'PSICOMOTRIC', 'PSM'], profs: ['PSM', 'PSICOMOTRICISTA', 'PSICOMOTRICIDAD'] },
         { cons: ['NUTRICION', 'NUTRIC', 'NUT'], profs: ['NUT', 'NUTRICIONISTA', 'NUTRICION'] },
         { cons: ['MUSICOTERAPIA', 'MUSICOTERAP', 'MT'], profs: ['MT', 'MUSICOTERAPEUTA', 'MUSICOTERAPIA'] },
@@ -1137,9 +1137,8 @@ function coincideEspecialidad(nombreConsultorio, profesionEmpleado) {
     ];
 
     for (const r of reglas) {
-        const matchCons = r.cons.some(c => nc.includes(normalizarEsp(c)));
-        if (matchCons) {
-            return r.profs.some(p => pr === normalizarEsp(p) || pr.startsWith(normalizarEsp(p)));
+        if (r.cons.some(c => nc.includes(normalizarEsp(c)))) {
+            return r.profs.some(p => pr === normalizarEsp(p));
         }
     }
     return false;
@@ -1202,19 +1201,25 @@ function actualizarFiltroRegistro(el) {
     });
     hSel.innerHTML = htmlHoras || '<option>OCUPADO</option>';
 
-    if (profSel) {
+   if (profSel) {
         const nombreCons = nombresC[Number(c)] || '';
+        const vistos = new Set();
+
         const listaFiltrada = Object.keys(profsRehab)
             .map(k => ({ key: k, ...profsRehab[k] }))
-            .filter(p => coincideEspecialidad(nombreCons, p.profesion))
+            .filter(p => {
+                if (!coincideEspecialidad(nombreCons, p.profesion)) return false;
+                const firmaUnica = `${normalizarEsp(p.n)}|${normalizarEsp(p.profesion)}`;
+                if (vistos.has(firmaUnica)) return false;
+                vistos.add(firmaUnica);
+                return true;
+            })
             .sort((a, b) => (a.n || '').localeCompare(b.n || ''));
 
-        if (listaFiltrada.length === 0) {
-            profSel.innerHTML = `<option value="">-- Sin prof. de ${nombreCons} --</option>`;
-        } else {
-            profSel.innerHTML = `<option value="">-- Profesional (${nombreCons}) --</option>` + 
-                listaFiltrada.map(p => `<option value="${p.key}">${p.n} (${p.profesion || '-'})</option>`).join('');
-        }
+        profSel.innerHTML = listaFiltrada.length === 0
+            ? `<option value="">-- Sin prof. de ${nombreCons} --</option>`
+            : `<option value="">-- Profesional (${nombreCons}) --</option>` +
+              listaFiltrada.map(p => `<option value="${p.key}">${p.n} (${p.profesion || '-'})</option>`).join('');
     }
 }
  
