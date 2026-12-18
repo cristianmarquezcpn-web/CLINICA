@@ -1110,33 +1110,40 @@ function borradoMasivoTurnos() {
             b.innerHTML += row;
         });
     }
-function coincideEspecialidad(nombreConsultorio, profesionEmp) {
-    const nc = (nombreConsultorio || '').toUpperCase();
-    const pr = (profesionEmp || '').toUpperCase().trim();
-    if (!nc || !pr) return true;
-
-    if (nc.includes('MULTI') || nc.includes('GENERAL') || nc.includes('BOX')) return true;
-
-    const mapa = [
-        { clavesCons: ['TERAPIA OCUPACIONAL', 'T.O', 'TO'], siglas: ['TO', 'TERAPIA OCUPACIONAL'] },
-        { clavesCons: ['KINESIO', 'KINE', 'FISIOTERAPIA'], siglas: ['KINE', 'KINESIOLOGIA', 'KINESIOLOGÍA', 'KT'] },
-        { clavesCons: ['FONO', 'LENGUAJE'], siglas: ['FONO', 'FONOAUDIOLOGIA', 'FONOAUDIOLOGÍA'] },
-        { clavesCons: ['PSICOPEDAG', 'PSP'], siglas: ['PSP', 'PSICOPEDAGOGIA', 'PSICOPEDAGOGÍA'] },
-        { clavesCons: ['PSICOLOG', 'PSI'], siglas: ['PSI', 'PSICOLOGIA', 'PSICOLOGÍA'] },
-        { clavesCons: ['PSICOMOTRIC', 'PSM'], siglas: ['PSM', 'PSICOMOTRICIDAD'] },
-        { clavesCons: ['NUTRIC', 'NUT'], siglas: ['NUT', 'NUTRICION', 'NUTRICIÓN'] },
-        { clavesCons: ['MUSICOTERAP', 'MT'], siglas: ['MT', 'MUSICOTERAPIA'] },
-        { clavesCons: ['MEDICO', 'MÉDICO', 'FISIATRA'], siglas: ['MED', 'MEDICO', 'MÉDICO', 'FISIATRA'] }
-    ];
-
-    for (const regla of mapa) {
-        if (regla.clavesCons.some(c => nc.includes(c))) {
-            return regla.siglas.includes(pr);
-        }
-    }
-    return nc.includes(pr) || pr.includes(nc);
+function normalizarEsp(txt) {
+    return String(txt || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase()
+        .replace(/[^A-Z0-9. ]+/g, ' ')
+        .trim();
 }
 
+function coincideEspecialidad(nombreConsultorio, profesionEmpleado) {
+    const nc = normalizarEsp(nombreConsultorio);
+    const pr = normalizarEsp(profesionEmpleado);
+    if (!nc || !pr) return false;
+
+    const reglas = [
+        { cons: ['TERAPIA OCUPACIONAL', 'T.O', 'TO'], profs: ['TO', 'T.O', 'TERAPIA OCUPACIONAL', 'TERAPISTA OCUPACIONAL'] },
+        { cons: ['KINESIOLOGIA', 'KINESIO', 'KINE'], profs: ['KINE', 'KINESIOLOGO', 'KINESIOLOGA', 'KINESIOLOGIA', 'FISIOTERAPEUTA', 'KT'] },
+        { cons: ['FONOAUDIOLOGIA', 'FONO'], profs: ['FONO', 'FONOAUDIOLOGO', 'FONOAUDIOLOGA', 'FONOAUDIOLOGIA'] },
+        { cons: ['PSICOPEDAGOGIA', 'PSICOPEDAG', 'PSP'], profs: ['PSP', 'PSICOPEDAGOGO', 'PSICOPEDAGOGA', 'PSICOPEDAGOGIA'] },
+        { cons: ['PSICOLOGIA', 'PSICOLOG', 'PSI'], profs: ['PSI', 'PSICOLOGO', 'PSICOLOGA', 'PSICOLOGIA', 'PSIQUIATRA'] },
+        { cons: ['PSICOMOTRICIDAD', 'PSICOMOTRIC', 'PSM'], profs: ['PSM', 'PSICOMOTRICISTA', 'PSICOMOTRICIDAD'] },
+        { cons: ['NUTRICION', 'NUTRIC', 'NUT'], profs: ['NUT', 'NUTRICIONISTA', 'NUTRICION'] },
+        { cons: ['MUSICOTERAPIA', 'MUSICOTERAP', 'MT'], profs: ['MT', 'MUSICOTERAPEUTA', 'MUSICOTERAPIA'] },
+        { cons: ['MEDICO', 'FISIATRA'], profs: ['MED', 'MEDICO', 'MEDICA', 'FISIATRA', 'PEDIATRA'] }
+    ];
+
+    for (const r of reglas) {
+        const matchCons = r.cons.some(c => nc.includes(normalizarEsp(c)));
+        if (matchCons) {
+            return r.profs.some(p => pr === normalizarEsp(p) || pr.startsWith(normalizarEsp(p)));
+        }
+    }
+    return false;
+}
 function generarFilas(t, s) { 
     let selectElement = document.getElementById(s);
     let areaF = document.getElementById(t);
